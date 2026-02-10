@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Học Tiếng Hàn Pro (Ẩn đã đọc + Backup + Thông báo đẩy)</title>
+    <script src="notification-manager.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #f9f9f9;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            text-align: left;
+        }
+        h1, h3 { text-align: center; }
+        
+        .settings-box {
+            background-color: #e3f2fd;
+            border: 1px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .settings-group { display: inline-block; margin-right: 20px; vertical-align: top; }
+
+        textarea {
+            width: 98%; padding: 10px; font-size: 16px; margin: 10px 0;
+            border: 1px solid #ddd; border-radius: 4px; font-family: inherit;
+        }
+        button {
+            padding: 10px 15px; font-size: 14px; margin: 5px; cursor: pointer;
+            background-color: #4CAF50; color: white; border: none; border-radius: 4px;
+            transition: background 0.3s;
+        }
+        button:hover { opacity: 0.9; }
+        button.secondary { background-color: #2196F3; }
+        button.danger { background-color: #f44336; }
+        button.warning { background-color: #ff9800; }
+        button.purple { background-color: #9c27b0; }
+        button.brown { background-color: #795548; }
+        button.dark { background-color: #455A64; }
+        button.jump { background-color: #673ab7; }
+
+        .pair {
+            margin-bottom: 15px; padding: 10px; background: #f5f5f5;
+            border-radius: 5px; display: flex; align-items: flex-start;
+            border-left: 3px solid #ddd;
+            transition: all 0.3s ease;
+        }
+        .pair.highlight {
+            background: #d4edda; border-left: 5px solid #4CAF50;
+            transform: scale(1.02);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .pair.hidden-pair {
+            display: none !important;
+        }
+
+        .speaker-icon { margin-right: 10px; font-size: 20px; cursor: pointer; color: #4CAF50; }
+        .kr { color: #1a237e; font-weight: bold; font-size: 1.1em; }
+        .vi { color: #2e7d32; margin-top: 5px; display: block; }
+        .word { cursor: pointer; padding: 2px 0; }
+        .word:hover { background-color: #e3f2fd; }
+        .word.learned { background-color: #fff3cd; border-bottom: 1px dotted #ffa500; }
+        .inline-meaning { font-size: 0.85em; color: #666; font-style: italic; margin-left: 5px;}
+
+        .floating-bubbles {
+            position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .bubble-button {
+            width: 50px; height: 50px; border-radius: 50%; border: none;
+            background: #4CAF50; color: white; font-size: 20px;
+            cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        .hidden { display: none !important; }
+
+        #translationStatus { font-weight: bold; color: #ff9800; margin: 10px 0; text-align: center; }
+        .control-panel { text-align: center; margin-top: 10px; padding: 10px; border-top: 1px dashed #ccc; }
+
+        /* Notification Section */
+        .notification-section {
+            background: #e8f5e9;
+            border: 1px solid #4CAF50;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .notification-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            margin-top: 12px;
+        }
+        .notification-controls > div { flex: 1; min-width: 220px; }
+        .notification-status {
+            margin-top: 12px;
+            padding: 10px;
+            background: white;
+            border: 1px solid #c8e6c9;
+            border-radius: 4px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .notification-icon { font-size: 18px; margin-right: 6px; }
+    </style>
+</head>
+<body>
+
+<div class="section">
+    <h1>Công Cụ Học Tiếng Hàn (Pro Version + Thông báo đẩy)</h1>
+
+    <div class="settings-box">
+        <h3>⚙️ Cài đặt & Dữ liệu</h3>
+        
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
+            <div class="settings-group">
+                <h4>Tùy chọn:</h4>
+                <label><input type="checkbox" id="instant-lookup-toggle" checked onchange="toggleInstantLookup(this.checked)"> Tra từ nhanh</label><br>
+                <label><input type="checkbox" id="show-inline-meaning-toggle" checked onchange="toggleInlineMeaning(this.checked)"> Hiển thị nghĩa inline</label><br>
+                <label><input type="checkbox" id="naver-lookup-toggle" onchange="toggleNaverLookup(this.checked)"> Naver Dict</label>
+            </div>
+
+            <div class="settings-group" style="border-left: 1px solid #ccc; padding-left: 20px;">
+                <h4>Quản lý Dữ liệu:</h4>
+                <button onclick="exportVocabulary()" class="dark">📤 Xuất CSV Từ vựng</button>
+                <button onclick="saveState()" class="secondary">💾 Backup Dữ liệu</button>
+                <button onclick="document.getElementById('loadBackup').click()" class="secondary">📂 Restore</button>
+                <input type="file" id="loadBackup" accept=".json" style="display:none" onchange="loadState(event)">
+            </div>
+        </div>
+
+        <div style="margin-top: 15px; border-top: 1px solid #ccc; padding-top: 10px;">
+            <button onclick="translateAllVocab()" class="secondary">Dịch lại toàn bộ từ vựng</button>
+            <button onclick="deleteAllVocab()" class="danger">Xóa tất cả từ vựng</button>
+            <div id="vocab-list" style="margin-top: 10px; max-height: 150px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <div style="background: #fff8e1; padding: 15px; border-radius: 5px; border: 1px solid #ffecb3;">
+        <h3 style="margin-top:0">📤 Tải File Tin Tức</h3>
+        <div style="text-align: center;">
+            <button onclick="importNewsFile()">📂 Chọn File (.html, .xml, .txt)</button>
+        </div>
+        
+        <div id="translationControls" style="margin-top: 15px; border-top: 1px dashed #ff9800; padding-top: 10px; display: none;">
+            <label for="startSentenceIndex">Bắt đầu từ câu:</label>
+            <input type="number" id="startSentenceIndex" value="1" min="1" style="width: 60px; padding: 5px; text-align: center;"/>
+            <button class="warning" onclick="startTranslationProcess()">▶️ BẮT ĐẦU DỊCH</button>
+            <button class="danger" onclick="pauseTranslationProcess()" style="margin-left: 10px;">⏸️ Tạm dừng</button>
+            <button class="danger" onclick="clearFileProgress()">🗑️ Xóa tiến độ</button>
+        </div>
+        <div id="translationStatus"></div>
+    </div>
+
+    <!-- Phần Thông báo đẩy -->
+    <div class="section notification-section">
+        <h3>🔔 Ôn tập thông báo đẩy (Flashcard kiểu TikTok/FB)</h3>
+        
+        <div class="notification-controls">
+            <div>
+                <label><b>⏱️ Khoảng cách:</b></label><br>
+                <input type="number" id="notificationTime" value="70" min="10" max="600" style="width:90px;padding:6px;">
+                giây
+            </div>
+            
+            <div>
+                <label><input type="checkbox" id="koreanFirstToggle"> 🇰🇷 Hiện tiếng Hàn trước</label><br>
+                <label><input type="checkbox" id="soundToggle" checked disabled> 🔊 Có âm thanh</label>
+            </div>
+            
+            <div style="text-align:center;">
+                <button onclick="startPushNotifications()" id="startNotificationBtn" class="secondary" style="background:#2196F3;">
+                    <span class="notification-icon">🔔</span> Bắt đầu ôn
+                </button>
+                <button onclick="stopPushNotifications()" id="stopNotificationBtn" class="danger" style="display:none;">
+                    <span class="notification-icon">⏹️</span> Dừng
+                </button>
+            </div>
+        </div>
+
+        <div style="margin-top:12px;">
+            <button onclick="testNotification()" class="warning">🧪 Test thông báo</button>
+            <button onclick="requestNotificationPermission()" class="secondary">🔓 Cấp quyền</button>
+        </div>
+
+        <div class="notification-status" id="notificationStatus">
+            Trạng thái: Chưa khởi động
+        </div>
+    </div>
+
+    <h3>📝 Văn Bản</h3>
+    <input id="articleTitle" placeholder="Tiêu đề..." style="width: 98%; padding: 8px;" type="text"/><br/>
+
+    <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <div style="flex: 1;">
+            <label><b>🇰🇷 Tiếng Hàn:</b></label>
+            <textarea id="koreanText" placeholder="Văn bản tiếng Hàn..." style="height: 250px;"></textarea>
+        </div>
+        <div style="flex: 1;">
+            <label><b>🇻🇳 Tiếng Việt:</b></label>
+            <textarea id="vietnameseText" placeholder="Bản dịch tiếng Việt..." style="height: 250px;"></textarea>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <label>Tốc độ: <span id="speechRateValue">1</span></label>
+        <input id="speechRate" max="2" min="0.5" oninput="updateSliderValue('speechRate', 'speechRateValue')" step="0.1" type="range" value="1"/>
+        
+        <label style="margin-left: 20px;">Nghỉ (ms): <span id="pauseTimeValue">1000</span></label>
+        <input id="pauseTime" max="5000" min="0" oninput="updateSliderValue('pauseTime', 'pauseTimeValue')" step="100" type="range" value="1000"/>
+        <br><br>
+
+        <label><b>🎧 Chế độ:</b></label>
+        <select id="speakMode" style="padding:5px;">
+            <option value="kr-vi">Hàn → Việt (Song song)</option>
+            <option value="vi-kr">Việt → Hàn</option>
+            <option value="kr">Chỉ Hàn</option>
+            <option value="vi">Chỉ Việt</option>
+        </select>
+
+        <label style="margin-left:15px;"><input type="checkbox" id="repeatKorean"> Lặp Hàn 2 lần</label>
+        <br><br>
+        
+        <button onclick="toggleReadPairs()" id="toggleReadBtn" class="purple">👁️ Ẩn đã đọc</button>
+        <button onclick="showAllPairs()" id="showAllBtn" class="brown" style="display:none;">👁️ Hiện tất cả</button>
+        <button onclick="jumpToSentence()" class="jump">↕️ Nhảy đến câu</button>
+        
+        <hr style="margin: 10px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <button onclick="processText(true)" class="secondary" style="font-weight:bold;">⚙️ Tạo Giao Diện Học</button>
+        <button id="speakButton" onclick="speakText()">🔊 Đọc Ngay</button>
+        <button onclick="saveCurrentArticle()">💾 Lưu bài</button>
+    </div>
+</div>
+
+<div class="section">
+    <h3>📚 Khu vực Học Tập</h3>
+    <div class="output" id="output"></div>
+</div>
+
+<div class="section">
+    <h3>🗄️ Danh sách bài đã lưu</h3>
+    <div id="articleList"></div>
+</div>
+
+<div id="floatingBubbles" class="floating-bubbles hidden">
+    <button class="bubble-button pause" onclick="pauseText()" title="Tạm dừng">⏸️</button>
+    <button class="bubble-button" onclick="resumeText()" title="Tiếp tục">▶️</button>
+    <button class="bubble-button stop" onclick="stopSpeaking()" title="Dừng">⏹️</button>
+</div>
+
+<script>
+// --- VARIABLES ---
+let vocabList = JSON.parse(localStorage.getItem("azVocabList") || "[]");
+let articles = JSON.parse(localStorage.getItem('koreanArticles')) || [];
+let isSpeaking = false, isPaused = false;
+let elements = [], currentIndex = 0;
+
+// Translation
+let isTranslating = false, isTranslationPaused = false;
+let currentFileKey = null; 
+let globalSentences = []; 
+let totalSentences = 0;
+
+// Features
+let isPairsHidden = localStorage.getItem('pairsHidden') === 'true'; 
+let lastReadIndex = parseInt(localStorage.getItem('lastReadIndex') || '-1'); 
+
+// Settings
+let instantLookupEnabled = localStorage.getItem("instantLookup") !== "0";
+let naverLookupEnabled = localStorage.getItem("naverLookup") === "1";
+let showInlineMeaningEnabled = localStorage.getItem("showInlineMeaning") !== "0";
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById("instant-lookup-toggle").checked = instantLookupEnabled;
+    document.getElementById("naver-lookup-toggle").checked = naverLookupEnabled;
+    document.getElementById("show-inline-meaning-toggle").checked = showInlineMeaningEnabled;
+    renderArticleList();
+    displayVocabList();
+    
+    if (isPairsHidden) updateToggleButtonUI();
+
+    // Khởi tạo notification
+    initNotificationManager();
+    updateNotificationStatus();
+});
+
+// ==========================================================
+// 1. FILE & TRANSLATION
+// ==========================================================
+
+function importNewsFile() {
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = ".html,.xml,.rss,.txt";
+    input.onchange = handleNewsFile;
+    input.click();
+}
+
+function handleNewsFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    document.getElementById("articleTitle").value = file.name.replace(/\.[^/.]+$/, "");
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        currentFileKey = `progress_v3_${encodeURIComponent(file.name)}`; 
+        
+        const text = e.target.result.trim();
+        let parser = parsePlainTextNews;
+        if (file.name.endsWith(".xml") || file.name.endsWith(".rss")) parser = parseRSS;
+        else if (file.name.endsWith(".html")) parser = parseHTMLNews;
+
+        const rawText = parser(text);
+        globalSentences = rawText.split(/[\.?!](\s+|$)|(?:\r?\n){2,}/)
+            .map(s => s ? s.trim() : '').filter(s => s.length > 5);
+        
+        totalSentences = globalSentences.length;
+        checkSavedProgress(); 
+    };
+    reader.readAsText(file);
+}
+
+function checkSavedProgress() {
+    if (!currentFileKey) return;
+
+    const savedMeta = localStorage.getItem(currentFileKey);
+    const statusDiv = document.getElementById("translationStatus");
+    const startInput = document.getElementById("startSentenceIndex");
+
+    loadContentFromStorage();
+
+    if (savedMeta) {
+        const data = JSON.parse(savedMeta);
+        const savedIndex = data.currentIndex;
+        startInput.value = savedIndex + 2;
+        
+        if (savedIndex + 1 >= totalSentences) {
+             statusDiv.innerText = `✅ Đã dịch xong (${totalSentences} câu). Nhấn 'Tạo Giao Diện Học'.`;
+        } else {
+             statusDiv.innerText = `▶️ Đã dịch đến câu \( {savedIndex + 1}/ \){totalSentences}.`;
+        }
+    } else {
+        statusDiv.innerText = `✨ File mới. Tổng ${totalSentences} câu.`;
+        startInput.value = 1;
+        document.getElementById("koreanText").value = ""; 
+        document.getElementById("vietnameseText").value = "";
+    }
+    document.getElementById("translationControls").style.display = "block";
+}
+
+function loadContentFromStorage() {
+    if (!currentFileKey) return;
+    const contentKey = currentFileKey + "_content";
+    const savedContent = localStorage.getItem(contentKey);
+    
+    if (savedContent) {
+        try {
+            const contentObj = JSON.parse(savedContent);
+            let krText = "", viText = "";
+            const sortedKeys = Object.keys(contentObj).sort((a, b) => parseInt(a) - parseInt(b));
+            sortedKeys.forEach(key => {
+                krText += contentObj[key].kr + "\n\n";
+                viText += contentObj[key].vi + "\n\n";
+            });
+            document.getElementById("koreanText").value = krText;
+            document.getElementById("vietnameseText").value = viText;
+        } catch (e) { console.error("Lỗi load content", e); }
+    }
+}
+
+function startTranslationProcess() {
+    if (!currentFileKey) return alert("Chưa chọn file!");
+    let startNum = parseInt(document.getElementById("startSentenceIndex").value);
+    if (isNaN(startNum) || startNum < 1) startNum = 1;
+    translateNewsToBilingual(globalSentences, currentFileKey, startNum - 1);
+}
+
+function pauseTranslationProcess() { 
+    if(isTranslating) { 
+        isTranslationPaused = true; 
+        document.getElementById("translationStatus").innerText = "⏸️ Đã tạm dừng."; 
+    } 
+}
+
+function clearFileProgress() {
+    if(confirm("Xóa tiến độ file này?")) {
+        localStorage.removeItem(currentFileKey);
+        localStorage.removeItem(currentFileKey + "_content");
+        document.getElementById("koreanText").value = "";
+        document.getElementById("vietnameseText").value = "";
+        document.getElementById("startSentenceIndex").value = 1;
+        checkSavedProgress();
+    }
+}
+
+async function translateNewsToBilingual(sentences, fileKey, startIndex) {
+    if(isTranslating && !isTranslationPaused) return alert("Đang chạy!");
+    isTranslating = true; isTranslationPaused = false;
+    
+    const statusDiv = document.getElementById("translationStatus");
+    const total = sentences.length;
+    const contentKey = fileKey + "_content";
+    
+    let contentObj = JSON.parse(localStorage.getItem(contentKey) || "{}");
+
+    for (let i = startIndex; i < total; i++) {
+        while(isTranslationPaused) await new Promise(r => setTimeout(r, 500));
+        if(!isTranslating) break;
+
+        const s = sentences[i];
+        
+        if (!contentObj[i]) {
+            statusDiv.innerText = `⏳ Dịch câu \( {i + 1}/ \){total}...`;
+            const isKorean = (s.match(/[(\uAC00-\uD7AF)]/g) || []).length >= 3;
+            let translated = isKorean ? await fetchTranslate(s, "ko") : s;
+            
+            contentObj[i] = { kr: s, vi: translated };
+            localStorage.setItem(contentKey, JSON.stringify(contentObj));
+            localStorage.setItem(fileKey, JSON.stringify({ currentIndex: i, total: total }));
+            
+            await new Promise(r => setTimeout(r, 300));
+        }
+        
+        loadContentFromStorage();
+        const kBox = document.getElementById("koreanText");
+        kBox.scrollTop = kBox.scrollHeight;
+        
+        document.getElementById("startSentenceIndex").value = i + 2;
+    }
+    
+    isTranslating = false;
+    loadContentFromStorage();
+    statusDiv.innerText = "✅ Hoàn tất!";
+}
+
+// ==========================================================
+// 2. ẨN ĐÃ ĐỌC + NHẢY CÂU
+// ==========================================================
+
+function toggleReadPairs() {
+    isPairsHidden = !isPairsHidden;
+    localStorage.setItem('pairsHidden', isPairsHidden);
+    updateToggleButtonUI();
+    
+    if (isPairsHidden) hideReadPairs();
+    else showAllPairs();
+}
+
+function updateToggleButtonUI() {
+    const toggleBtn = document.getElementById("toggleReadBtn");
+    const showAllBtn = document.getElementById("showAllBtn");
+    
+    if (isPairsHidden) {
+        toggleBtn.textContent = "👁️ Đang ẩn (Click dừng)";
+        toggleBtn.className = "brown";
+        showAllBtn.style.display = "inline-block";
+    } else {
+        toggleBtn.textContent = "👁️ Ẩn đã đọc";
+        toggleBtn.className = "purple";
+        showAllBtn.style.display = "none";
+    }
+}
+
+function hideReadPairs() {
+    const pairs = document.querySelectorAll('.pair');
+    let firstVisible = -1;
+
+    pairs.forEach((pair, idx) => {
+        if (idx <= lastReadIndex) {
+            pair.classList.add('hidden-pair');
+        } else {
+            pair.classList.remove('hidden-pair');
+            if (firstVisible === -1) firstVisible = idx;
+        }
+    });
+
+    if (firstVisible >= 0) {
+        pairs[firstVisible].scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+}
+
+function showAllPairs() {
+    document.querySelectorAll('.pair').forEach(p => p.classList.remove('hidden-pair'));
+}
+
+function jumpToSentence() {
+    const total = window.originalPairs ? window.originalPairs.length : 0;
+    if (total === 0) return alert("Chưa có dữ liệu học!");
+    
+    const input = prompt(`Nhập số câu (1-${total}):`, "1");
+    const num = parseInt(input);
+    if (isNaN(num) || num < 1 || num > total) return alert("Số không hợp lệ");
+    
+    const target = num - 1;
+    const pairs = document.querySelectorAll('.pair');
+    
+    if (isPairsHidden && target <= lastReadIndex) {
+        lastReadIndex = target - 1;
+        hideReadPairs();
+    }
+
+    const pair = pairs[target];
+    pair.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    pair.classList.add('highlight');
+    setTimeout(() => pair.classList.remove('highlight'), 1500);
+}
+
+// ==========================================================
+// 3. TTS & GIAO DIỆN HỌC
+// ==========================================================
+
+function processText(shouldScroll = false) {
+    loadContentFromStorage();
+
+    const krVal = document.getElementById("koreanText").value;
+    const viVal = document.getElementById("vietnameseText").value;
+
+    if(!krVal.trim() && !viVal.trim()) return alert("Chưa có nội dung!");
+
+    let krLines = krVal.trim().split("\n\n").filter(x => x.trim());
+    let viLines = viVal.trim().split("\n\n").filter(x => x.trim());
+    
+    if(krLines.length <= 1) krLines = krVal.trim().split("\n").filter(x => x.trim());
+    if(viLines.length <= 1) viLines = viVal.trim().split("\n").filter(x => x.trim());
+
+    let outputDiv = document.getElementById("output");
+    outputDiv.innerHTML = "";
+    window.originalPairs = []; 
+
+    let max = Math.max(krLines.length, viLines.length);
+    for (let i = 0; i < max; i++) {
+        let kr = krLines[i] || "";
+        let vi = viLines[i] || "";
+        window.originalPairs.push({ kr, vi });
+
+        let pairDiv = document.createElement("div");
+        pairDiv.className = "pair";
+        
+        if (isPairsHidden && i <= lastReadIndex) {
+            pairDiv.classList.add('hidden-pair');
+        }
+
+        let icon = document.createElement("span");
+        icon.className = "speaker-icon";
+        icon.innerText = "🔊";
+        icon.onclick = () => startFromPair(i);
+        pairDiv.appendChild(icon);
+
+        let contentDiv = document.createElement("div");
+        let krHTML = kr.split(/(\s+)/).map(part => {
+            if(!part.trim()) return part;
+            let item = vocabList.find(v => v.word === part.trim());
+            let learned = item ? 'learned' : '';
+            let meaning = (showInlineMeaningEnabled && item) ? `<span class="inline-meaning">[${item.meaning}]</span>` : "";
+            return `<span class="word \( {learned}" onclick="lookupWord(event, ' \){encodeURIComponent(part.trim())}')">\( {part} \){meaning}</span>`;
+        }).join("");
+
+        contentDiv.innerHTML = `<div class="kr">\( {krHTML}</div><div class="vi"> \){vi}</div>`;
+        pairDiv.appendChild(contentDiv);
+        outputDiv.appendChild(pairDiv);
+    }
+    
+    if(shouldScroll) outputDiv.scrollIntoView({behavior: "smooth"});
+}
+
+function speakText() { startFromPair(0); }
+
+function startFromPair(index) {
+    stopSpeaking();
+    isSpeaking = true; isPaused = false;
+    currentIndex = index;
+    elements = document.getElementsByClassName("pair");
+    
+    document.getElementById("speakButton").classList.add("hidden");
+    document.getElementById("floatingBubbles").classList.remove("hidden");
+    
+    if (isPairsHidden && index > 0) {
+        lastReadIndex = index - 1;
+        hideReadPairs();
+    }
+    
+    speakNext(currentIndex);
+}
+
+function speakNext(index) {
+    if (index >= elements.length || !isSpeaking) {
+        stopSpeaking();
+        return;
+    }
+
+    Array.from(elements).forEach(e => e.classList.remove('highlight'));
+    elements[index].classList.add('highlight');
+    elements[index].scrollIntoView({ behavior: "smooth", block: "center" });
+
+    lastReadIndex = index; 
+    localStorage.setItem('lastReadIndex', lastReadIndex);
+    
+    if (isPairsHidden && index > 0) {
+        elements[index - 1].classList.add('hidden-pair');
+    }
+
+    const data = window.originalPairs[index];
+    const rate = parseFloat(document.getElementById("speechRate").value);
+    const pause = parseInt(document.getElementById("pauseTime").value);
+    const mode = document.getElementById("speakMode").value;
+    const repeatKr = document.getElementById("repeatKorean").checked;
+
+    const speak = (txt, lang, cb) => {
+        if (!txt) return cb && cb();
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = lang; u.rate = rate;
+        u.onend = cb;
+        speechSynthesis.speak(u);
+    };
+
+    const onDone = () => setTimeout(() => speakNext(index + 1), pause);
+
+    if (mode === "kr") speak(data.kr, "ko-KR", onDone);
+    else if (mode === "vi") speak(data.vi, "vi-VN", onDone);
+    else if (mode === "vi-kr") {
+        speak(data.vi, "vi-VN", () => {
+            setTimeout(() => {
+                repeatKr 
+                ? speak(data.kr, "ko-KR", () => speak(data.kr, "ko-KR", onDone))
+                : speak(data.kr, "ko-KR", onDone);
+            }, 150);
+        });
+    }
+    else { // kr-vi
+         speak(data.kr, "ko-KR", () => {
+            setTimeout(() => speak(data.vi, "vi-VN", onDone), 150);
+        });
+    }
+}
+
+function stopSpeaking() {
+    isSpeaking = false; speechSynthesis.cancel();
+    document.getElementById("speakButton").classList.remove("hidden");
+    document.getElementById("floatingBubbles").classList.add("hidden");
+    Array.from(document.getElementsByClassName("pair")).forEach(e => e.classList.remove('highlight'));
+}
+
+function pauseText() { if(isSpeaking && !isPaused) { isPaused=true; speechSynthesis.pause(); } }
+function resumeText() { if(isSpeaking && isPaused) { isPaused=false; speechSynthesis.resume(); } }
+
+// ==========================================================
+// UTILITIES
+// ==========================================================
+
+async function fetchTranslate(text, sl) {
+    try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=\( {sl}&tl=vi&dt=t&q= \){encodeURIComponent(text)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        return data[0].map(x => x[0]).join('');
+    } catch(e) { return "[Lỗi Dịch]"; }
+}
+
+function exportVocabulary() {
+    if (vocabList.length === 0) return alert("Chưa có từ vựng!");
+    const csv = '\uFEFF' + "Từ vựng,Nghĩa\n" + vocabList.map(v => `"\( {v.word.replace(/"/g,'""')}"," \){v.meaning.replace(/"/g,'""')}"`).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `TuVung_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+}
+
+function saveState() {
+    const data = {
+        vocabList, articles, 
+        settings: { instantLookupEnabled, naverLookupEnabled, showInlineMeaningEnabled }
+    };
+    const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Backup_HocTiengHan_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+}
+
+function loadState(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if(data.vocabList) vocabList = data.vocabList;
+            if(data.articles) articles = data.articles;
+            if(data.settings) {
+                instantLookupEnabled = data.settings.instantLookupEnabled;
+                naverLookupEnabled = data.settings.naverLookupEnabled || false;
+                showInlineMeaningEnabled = data.settings.showInlineMeaningEnabled;
+                toggleInstantLookup(instantLookupEnabled);
+                toggleInlineMeaning(showInlineMeaningEnabled);
+            }
+            saveVocab(); 
+            localStorage.setItem('koreanArticles', JSON.stringify(articles));
+            displayVocabList();
+            renderArticleList();
+            alert("Khôi phục thành công!");
+        } catch(err) { alert("File lỗi!"); }
+    };
+    reader.readAsText(file);
+}
+
+function parseRSS(xml) {
+    const doc = new DOMParser().parseFromString(xml, "text/xml");
+    let txt = "";
+    doc.querySelectorAll("item").forEach(i => {
+        let c = i.querySelector("description")?.textContent || "";
+        txt += c.replace(/<[^>]*>?/gm, '') + "\n\n";
+    });
+    return txt;
+}
+function parseHTMLNews(html) { return new DOMParser().parseFromString(html, "text/html").body.innerText; }
+function parsePlainTextNews(t) { return t; }
+function updateSliderValue(id, vid) { document.getElementById(vid).textContent = document.getElementById(id).value; }
+
+// Vocab
+function lookupWord(e, enc) {
+    e.stopPropagation();
+    const word = decodeURIComponent(enc);
+    if(!vocabList.find(v=>v.word===word)) { vocabList.push({word, meaning:"..."}); saveVocab(); displayVocabList(); }
+    if(instantLookupEnabled) {
+        if(naverLookupEnabled) window.open(`https://korean.dict.naver.com/kovidict/#/search?query=${enc}`, "_blank");
+        fetchTranslate(word, "ko").then(m => {
+            let v=vocabList.find(x=>x.word===word);
+            if(v) { v.meaning=m; saveVocab(); displayVocabList(); if(showInlineMeaningEnabled) processText(false); }
+        });
+    }
+}
+function saveVocab() { localStorage.setItem("azVocabList", JSON.stringify(vocabList)); }
+function displayVocabList() {
+    document.getElementById("vocab-list").innerHTML = vocabList.map((v,i) => `
+        <div style="border-bottom:1px dashed #eee; padding:5px;">
+            <b style="color:blue; cursor:pointer;" onclick="lookupWord(event, '\( {encodeURIComponent(v.word)}')"> \){v.word}</b>
+            : <input value="\( {v.meaning}" onchange="vocabList[ \){i}].meaning=this.value; saveVocab();" style="width:50%">
+            <button class="danger" onclick="vocabList.splice(${i},1); saveVocab(); displayVocabList();" style="padding:0 5px;">x</button>
+        </div>`).join("");
+}
+function translateAllVocab() { 
+    vocabList.forEach(async v=>{ 
+        if(!v.meaning||v.meaning==="...") v.meaning=await fetchTranslate(v.word,"ko"); 
+    }); 
+    setTimeout(()=>{ saveVocab(); displayVocabList(); alert("Hoàn tất!"); },2000); 
+}
+function deleteAllVocab() { if(confirm("Xóa hết?")) { vocabList=[]; saveVocab(); displayVocabList(); } }
+
+// Articles
+function saveCurrentArticle() {
+    let t = document.getElementById("articleTitle").value || "No Title";
+    articles.push({ 
+        id: Date.now().toString(), 
+        title: t, 
+        kr: document.getElementById("koreanText").value, 
+        vi: document.getElementById("vietnameseText").value, 
+        date: new Date().toLocaleString() 
+    });
+    localStorage.setItem('koreanArticles', JSON.stringify(articles));
+    renderArticleList(); alert("Đã lưu!");
+}
+function renderArticleList() {
+    document.getElementById("articleList").innerHTML = articles.map(a => 
+        `<div style="padding:5px; border-bottom:1px solid #eee; cursor:pointer;" onclick="loadArticle('${a.id}')">
+            <b>\( {a.title}</b> <small> \){a.date}</small>
+            <span style="float:right; color:red" onclick="event.stopPropagation(); deleteArticle('${a.id}')">❌</span>
+         </div>`
+    ).join("");
+}
+function deleteArticle(id) { 
+    articles=articles.filter(x=>x.id!==id); 
+    localStorage.setItem('koreanArticles', JSON.stringify(articles)); 
+    renderArticleList(); 
+}
+function loadArticle(id) {
+    let a = articles.find(x=>x.id===id);
+    if(a) { 
+        document.getElementById("articleTitle").value=a.title;
+        document.getElementById("koreanText").value=a.kr;
+        document.getElementById("vietnameseText").value=a.vi;
+        currentFileKey = null; 
+        processText(true);
+    }
+}
+
+function toggleInstantLookup(v) { instantLookupEnabled = v; localStorage.setItem("instantLookup", v?"1":"0"); }
+function toggleNaverLookup(v) { naverLookupEnabled = v; localStorage.setItem("naverLookup", v?"1":"0"); }
+function toggleInlineMeaning(v) { showInlineMeaningEnabled = v; localStorage.setItem("showInlineMeaning", v?"1":"0"); processText(false); }
+</script>
+
+</body>
+</html>
